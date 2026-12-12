@@ -223,6 +223,22 @@ tr.cancelled td.status-cell{text-decoration:none;}
 .dash-tip{position:fixed;z-index:3000;pointer-events:none;background:var(--primary-dark);color:var(--side-title);padding:7px 11px;border-radius:8px;font-size:12.5px;line-height:1.4;box-shadow:0 4px 14px rgba(var(--shadow-rgb),.3);opacity:0;transition:opacity .1s;max-width:240px;}
 .dash-tip.on{opacity:1;}
 @media(max-width:900px){.dash-ranks{grid-template-columns:1fr;}}
+.cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+@media(max-width:600px){.cat-grid{grid-template-columns:1fr;}}
+.modal .cat-grid select{width:100%;}
+.modal input[type=checkbox]{width:auto;padding:0;margin:0;accent-color:var(--primary);}
+.modal .cat-checks label{display:flex;align-items:center;gap:7px;margin:0;font-family:'Inter',sans-serif;font-size:13px;font-weight:500;color:var(--ink);text-transform:none;letter-spacing:0;}
+.modal label.cat-item{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;margin:0;font-family:'Inter',sans-serif;font-size:13px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink);}
+.cat-checks{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 4px;}
+.cat-checks label{display:flex;align-items:center;gap:7px;margin:0;font-size:13px;font-weight:500;color:var(--ink);text-transform:none;letter-spacing:0;}
+.cat-lista-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 8px;font-size:13px;color:var(--ink);}
+.cat-lista{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);}
+.cat-item{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer;}
+.cat-item:last-child{border-bottom:none;}
+.cat-item:hover{background:var(--paper);}
+.cat-item .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--ink);}
+.cat-item .nm small{font-weight:400;color:var(--ink-soft);margin-left:6px;}
+.cat-item .pr{font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--ink);}
 .fin-itens{min-width:230px;}
 .fin-item{display:flex;justify-content:space-between;gap:14px;font-size:12.5px;padding:2px 0;border-bottom:1px dotted var(--line);}
 .fin-item:last-child{border-bottom:none;}
@@ -336,6 +352,7 @@ tr.cancelled td.status-cell{text-decoration:none;}
         </div>
         <div style="display:flex;gap:10px;">
           <button class="btn btn-ghost" id="btn-modelo-excel">Baixar modelo</button>
+          <button class="btn btn-ghost" id="btn-catalogo-pdf">📄 Catálogo PDF</button>
           <button class="btn btn-ghost" id="btn-importar-excel">⬆ Importar Excel</button>
           <input type="file" id="produto-import-input" accept=".xlsx,.xls,.csv" style="display:none;">
           <button class="btn btn-primary" id="btn-novo-produto">+ Novo produto</button>
@@ -602,6 +619,55 @@ tr.cancelled td.status-cell{text-decoration:none;}
 </div>
 
 <div id="dash-tip" class="dash-tip" role="tooltip"></div>
+
+<!-- MODAL CATÁLOGO PDF -->
+<div class="overlay" id="modal-catalogo-overlay">
+  <div class="modal" style="max-width:640px;">
+    <h3>📄 Catálogo de produtos em PDF</h3>
+    <p style="margin:-8px 0 12px;font-size:13px;color:var(--ink-soft);">Gera um PDF com os produtos disponíveis em estoque (com foto, descrição e preço) para você enviar ao cliente.</p>
+
+    <label>Título do catálogo</label>
+    <input type="text" id="cat-titulo" value="Catálogo de produtos">
+
+    <div class="cat-grid">
+      <div><label>Layout</label>
+        <select id="cat-layout"><option value="2">Grande (2 por linha)</option><option value="3">Compacto (3 por linha)</option></select></div>
+      <div><label>Ordenar por</label>
+        <select id="cat-ordem"><option value="nome">Nome (A–Z)</option><option value="categoria">Categoria</option><option value="menor">Menor preço</option><option value="maior">Maior preço</option></select></div>
+      <div><label>Categoria</label><select id="cat-categoria"><option value="">Todas</option></select></div>
+    </div>
+
+    <div class="cat-checks">
+      <label><input type="checkbox" id="cat-precos" checked> Mostrar preços</label>
+      <label><input type="checkbox" id="cat-desc" checked> Mostrar descrição</label>
+      <label><input type="checkbox" id="cat-codigo" checked> Mostrar código</label>
+      <label><input type="checkbox" id="cat-qtd"> Mostrar quantidade disponível</label>
+    </div>
+
+    <label>Observação no rodapé</label>
+    <input type="text" id="cat-rodape" value="Valores sujeitos a alteração sem aviso prévio.">
+
+    <div class="cat-lista-head">
+      <strong id="cat-contagem">Produtos</strong>
+      <span style="display:flex;gap:8px;align-items:center;">
+        <input type="text" id="cat-busca" placeholder="Buscar..." style="width:150px;padding:6px 10px;">
+        <button class="btn btn-ghost btn-sm" id="cat-todos" type="button">Todos</button>
+        <button class="btn btn-ghost btn-sm" id="cat-nenhum" type="button">Nenhum</button>
+      </span>
+    </div>
+    <div class="cat-lista" id="cat-lista"></div>
+
+    <label>Enviar para (opcional, só para abrir o WhatsApp)</label>
+    <select id="cat-cliente"><option value="">— escolher no WhatsApp —</option></select>
+
+    <div class="modal-actions" style="flex-wrap:wrap;">
+      <button class="btn btn-ghost" id="cat-cancelar" type="button">Fechar</button>
+      <button class="btn btn-ghost" id="cat-baixar" type="button">⬇ Baixar PDF</button>
+      <button class="btn btn-primary" id="cat-enviar" type="button">📲 Enviar catálogo</button>
+    </div>
+    <p id="cat-status" style="margin:10px 0 0;font-size:12px;color:var(--ink-soft);"></p>
+  </div>
+</div>
 
 <!-- MODAL ENVIAR COBRANÇA -->
 <div class="overlay" id="modal-cobranca-overlay">
@@ -1440,6 +1506,314 @@ function renderDashboard(){
     low.innerHTML = baixos.map(p=>`<li><span>${p.nome}</span><span class="qty">${p.qtd} un.</span></li>`).join('');
   }
 }
+
+// ---------- Catálogo em PDF ----------
+// O PDF é desenhado em canvas (uma imagem por página A4) e montado em um arquivo PDF válido,
+// sem depender de bibliotecas externas.
+const catState = {sel:new Set()};
+const catOverlay = document.getElementById('modal-catalogo-overlay');
+
+function catProdutosDisponiveis(){ return products.filter(p=>Number(p.qtd)>0); }
+function catFiltrados(){
+  const cat = document.getElementById('cat-categoria').value;
+  const termo = (document.getElementById('cat-busca').value||'').toLowerCase().trim();
+  let lista = catProdutosDisponiveis().filter(p=> !cat || (p.categoria||'')===cat);
+  if(termo) lista = lista.filter(p=>(p.nome||'').toLowerCase().includes(termo) || (p.codigo||'').toLowerCase().includes(termo));
+  return lista;
+}
+function catOrdenar(lista){
+  const o = document.getElementById('cat-ordem').value;
+  const cmpNome = (a,b)=>(a.nome||'').localeCompare(b.nome||'','pt-BR');
+  const l = lista.slice();
+  if(o==='categoria') l.sort((a,b)=>(a.categoria||'zzz').localeCompare(b.categoria||'zzz','pt-BR') || cmpNome(a,b));
+  else if(o==='menor') l.sort((a,b)=>Number(a.preco)-Number(b.preco) || cmpNome(a,b));
+  else if(o==='maior') l.sort((a,b)=>Number(b.preco)-Number(a.preco) || cmpNome(a,b));
+  else l.sort(cmpNome);
+  return l;
+}
+function catRenderLista(){
+  const lista = catOrdenar(catFiltrados());
+  const box = document.getElementById('cat-lista');
+  box.innerHTML = lista.length ? lista.map(p=>`
+    <label class="cat-item"><input type="checkbox" data-id="${escapeHtmlFin(String(p.id))}" ${catState.sel.has(p.id)?'checked':''}>
+      <span class="nm">${escapeHtmlFin(p.nome)}${p.codigo?`<small>${escapeHtmlFin(p.codigo)}</small>`:''}</span>
+      <span class="pr">${brl(p.preco)} · ${p.qtd} un.</span></label>`).join('') : '<div class="empty" style="padding:18px;">Nenhum produto disponível em estoque.</div>';
+  catAtualizarContagem();
+}
+function catAtualizarContagem(){
+  const total = catProdutosDisponiveis().length;
+  const n = catProdutosDisponiveis().filter(p=>catState.sel.has(p.id)).length;
+  document.getElementById('cat-contagem').textContent = `${n} de ${total} produto${total===1?'':'s'} no catálogo`;
+}
+function abrirCatalogo(){
+  const disp = catProdutosDisponiveis();
+  catState.sel = new Set(disp.map(p=>p.id));
+  const cats = [...new Set(disp.map(p=>p.categoria).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  document.getElementById('cat-categoria').innerHTML = '<option value="">Todas</option>' + cats.map(c=>`<option>${escapeHtmlFin(c)}</option>`).join('');
+  document.getElementById('cat-busca').value = '';
+  document.getElementById('cat-cliente').innerHTML = '<option value="">— escolher no WhatsApp —</option>' +
+    clientes.filter(c=>c.contato).sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt-BR')).map(c=>`<option value="${escapeHtmlFin(String(c.id))}">${escapeHtmlFin(c.nome)}</option>`).join('');
+  document.getElementById('cat-status').textContent = '';
+  catRenderLista();
+  catOverlay.classList.add('active');
+}
+document.getElementById('btn-catalogo-pdf').addEventListener('click', abrirCatalogo);
+document.getElementById('cat-cancelar').addEventListener('click', ()=>catOverlay.classList.remove('active'));
+catOverlay.addEventListener('click', e=>{ if(e.target===catOverlay) catOverlay.classList.remove('active'); });
+document.getElementById('cat-lista').addEventListener('change', e=>{
+  const cb = e.target.closest('input[data-id]'); if(!cb) return;
+  const prod = products.find(p=>String(p.id)===cb.dataset.id); if(!prod) return;
+  if(cb.checked) catState.sel.add(prod.id); else catState.sel.delete(prod.id);
+  catAtualizarContagem();
+});
+['cat-categoria','cat-ordem'].forEach(id=>document.getElementById(id).addEventListener('change', catRenderLista));
+document.getElementById('cat-busca').addEventListener('input', catRenderLista);
+document.getElementById('cat-todos').addEventListener('click', ()=>{ catFiltrados().forEach(p=>catState.sel.add(p.id)); catRenderLista(); });
+document.getElementById('cat-nenhum').addEventListener('click', ()=>{ catFiltrados().forEach(p=>catState.sel.delete(p.id)); catRenderLista(); });
+
+function catCarregarImagem(src){
+  return new Promise(res=>{
+    if(!src){ res(null); return; }
+    const img = new Image();
+    img.onload = ()=>res(img);
+    img.onerror = ()=>res(null);
+    img.src = src;
+  });
+}
+function catQuebrar(ctx, texto, maxW, maxLinhas){
+  const palavras = String(texto||'').replace(/\s+/g,' ').trim().split(' ').filter(Boolean);
+  const linhas = []; let atual = '';
+  for(const w of palavras){
+    const t = atual ? atual+' '+w : w;
+    if(ctx.measureText(t).width <= maxW || !atual){ atual = t; }
+    else { linhas.push(atual); atual = w; }
+  }
+  if(atual) linhas.push(atual);
+  if(linhas.length > maxLinhas){
+    linhas.length = maxLinhas;
+    let u = linhas[maxLinhas-1];
+    while(u.length > 1 && ctx.measureText(u+'…').width > maxW) u = u.slice(0,-1);
+    linhas[maxLinhas-1] = u.trimEnd()+'…';
+  }
+  // palavra única maior que a largura: corta
+  return linhas.map(l=>{ if(ctx.measureText(l).width<=maxW) return l; let u=l; while(u.length>1 && ctx.measureText(u+'…').width>maxW) u=u.slice(0,-1); return u+'…'; });
+}
+function catRoundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function catContain(ctx, img, x,y,w,h){
+  const r = Math.min(w/img.naturalWidth, h/img.naturalHeight);
+  const dw = img.naturalWidth*r, dh = img.naturalHeight*r;
+  ctx.drawImage(img, x+(w-dw)/2, y+(h-dh)/2, dw, dh);
+}
+function catCfg(cols, o){
+  const margem = 12, pagW = 210, gap = 6;
+  const w = (pagW - 2*margem - gap*(cols-1)) / cols;
+  const c = cols===2
+    ? {imgH:50, nameF:4.3, metaF:3.1, descF:3.1, descLinhas:3, priceF:5.6}
+    : {imgH:36, nameF:3.6, metaF:2.7, descF:2.7, descLinhas:2, priceF:4.5};
+  const nameLH = c.nameF*1.28, metaLH = c.metaF*1.5, descLH = c.descF*1.38;
+  const temRodapeCard = o.precos || o.qtd;
+  c.h = c.imgH + 4 + nameLH*2 + (o.codigo ? metaLH : 0) + (o.desc ? descLH*c.descLinhas + 1 : 0) + (temRodapeCard ? c.priceF*1.5 + 2 : 0) + 3;
+  return {...c, w, gap, margem, cols, nameLH, metaLH, descLH};
+}
+function catDesenharCard(ctx, x,y, p, img, c, o, cor){
+  ctx.save();
+  ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = '#D9D6CB'; ctx.lineWidth = 0.3;
+  catRoundRect(ctx,x,y,c.w,c.h,2.5); ctx.fill(); ctx.stroke();
+  // área da imagem
+  ctx.save(); catRoundRect(ctx,x+0.3,y+0.3,c.w-0.6,c.h-0.6,2.3); ctx.clip();
+  ctx.fillStyle = '#F4F3EE'; ctx.fillRect(x,y,c.w,c.imgH);
+  if(img){ catContain(ctx,img,x+2,y+2,c.w-4,c.imgH-4); }
+  else { ctx.fillStyle='#B9B5A6'; ctx.font = `500 ${c.metaF}px Inter, Arial, sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('Sem imagem', x+c.w/2, y+c.imgH/2); }
+  ctx.restore();
+  // textos
+  const px = x+3.5, tw = c.w-7; let ty = y + c.imgH + 4;
+  ctx.textAlign='left'; ctx.textBaseline='top';
+  ctx.fillStyle = '#1D2420'; ctx.font = `700 ${c.nameF}px Inter, Arial, sans-serif`;
+  const nomeL = catQuebrar(ctx, p.nome, tw, 2);
+  nomeL.forEach((l,i)=>ctx.fillText(l, px, ty + i*c.nameLH));
+  ty += c.nameLH*2;
+  if(o.codigo){
+    ctx.fillStyle = '#7A8077'; ctx.font = `500 ${c.metaF}px 'IBM Plex Mono', monospace`;
+    const meta = [p.codigo, p.categoria].filter(Boolean).join('  ·  ');
+    ctx.fillText(catQuebrar(ctx, meta, tw, 1)[0] || '', px, ty);
+    ty += c.metaLH;
+  }
+  if(o.desc){
+    ctx.fillStyle = '#4A5249'; ctx.font = `400 ${c.descF}px Inter, Arial, sans-serif`;
+    catQuebrar(ctx, p.descricao||'', tw, c.descLinhas).forEach((l,i)=>ctx.fillText(l, px, ty + 1 + i*c.descLH));
+  }
+  if(o.precos || o.qtd){
+    ctx.textBaseline='alphabetic';
+    const by = y + c.h - 3.8;
+    if(o.precos){
+      ctx.fillStyle = cor.preco; ctx.font = `700 ${c.priceF}px 'Roboto Slab', Georgia, serif`;
+      ctx.fillText(brl(p.preco), px, by);
+    }
+    if(o.qtd){
+      ctx.fillStyle = '#7A8077'; ctx.font = `500 ${c.metaF}px Inter, Arial, sans-serif`; ctx.textAlign='right';
+      ctx.fillText(`${p.qtd} un. disponíve${Number(p.qtd)===1?'l':'is'}`, x+c.w-3.5, by);
+    }
+  }
+  ctx.restore();
+}
+function catCores(){
+  const cs = getComputedStyle(document.documentElement);
+  const g = (n,f)=>{ const v = cs.getPropertyValue(n).trim(); return v && !v.startsWith('var(') ? v : f; };
+  return {banda: g('--primary-dark','#1B3831'), preco: g('--primary','#2F5D50'), textoBanda: g('--side-title','#FBF9F0'), subBanda: g('--side-soft','#CBD3C9'), detalhe: g('--gold','#B98A2E')};
+}
+
+async function catGerarPaginas(lista, o){
+  const PX = 1240/210;                 // 150 dpi
+  const W = 1240, H = Math.round(297*PX);
+  const c = catCfg(o.cols, o);
+  const cor = catCores();
+  const empresaNome = empresa.nome || 'Catálogo';
+  const [logo, ...imgs] = await Promise.all([catCarregarImagem(empresa.logo), ...lista.map(p=>catCarregarImagem(p.imagem))]);
+  try{ await Promise.all([document.fonts.load("700 10px 'Roboto Slab'"), document.fonts.load("500 10px Inter"), document.fonts.load("500 10px 'IBM Plex Mono'")]); }catch(e){}
+
+  const topo1 = 42, topoN = 20, fundo = 297-16;
+  const linhasPag = top => Math.max(1, Math.floor((fundo - top + c.gap) / (c.h + c.gap)));
+  // distribui os produtos nas páginas
+  const paginas = []; let i = 0;
+  while(i < lista.length || !paginas.length){
+    const top = paginas.length ? topoN : topo1;
+    const cap = linhasPag(top) * c.cols;
+    paginas.push(lista.slice(i, i+cap).map((p,k)=>({p, img: imgs[i+k]})));
+    i += cap;
+    if(i >= lista.length) break;
+  }
+  const hoje = new Date().toLocaleDateString('pt-BR');
+  const blobs = [];
+  for(let n=0; n<paginas.length; n++){
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0,0,W,H);
+    ctx.scale(PX,PX);
+    let top;
+    if(n===0){
+      ctx.fillStyle = cor.banda; ctx.fillRect(0,0,210,34);
+      ctx.fillStyle = cor.detalhe; ctx.fillRect(0,34,210,1.2);
+      let tx = 12;
+      if(logo){
+        ctx.fillStyle = '#FFFFFF'; catRoundRect(ctx,12,6,22,22,3); ctx.fill();
+        ctx.save(); catRoundRect(ctx,12,6,22,22,3); ctx.clip(); catContain(ctx,logo,14,8,18,18); ctx.restore();
+        tx = 40;
+      }
+      ctx.textBaseline='alphabetic'; ctx.textAlign='left';
+      ctx.fillStyle = cor.textoBanda; ctx.font = `700 9px 'Roboto Slab', Georgia, serif`;
+      ctx.fillText(catQuebrar(ctx, empresaNome, 210-tx-12, 1)[0], tx, 17);
+      ctx.fillStyle = cor.subBanda; ctx.font = `500 3.8px Inter, Arial, sans-serif`;
+      ctx.fillText(`${o.titulo}  ·  ${hoje}  ·  ${lista.length} produto${lista.length===1?'':'s'}`, tx, 25);
+      top = topo1;
+    } else {
+      ctx.textBaseline='alphabetic'; ctx.textAlign='left';
+      ctx.fillStyle = '#7A8077'; ctx.font = `600 3.2px Inter, Arial, sans-serif`;
+      ctx.fillText(`${empresaNome}  ·  ${o.titulo}`, 12, 11);
+      ctx.fillStyle = cor.preco; ctx.fillRect(12,13,186,0.4);
+      top = topoN;
+    }
+    paginas[n].forEach((it,k)=>{
+      const col = k % c.cols, row = Math.floor(k / c.cols);
+      catDesenharCard(ctx, c.margem + col*(c.w+c.gap), top + row*(c.h+c.gap), it.p, it.img, c, o, cor);
+    });
+    // rodapé
+    ctx.fillStyle = '#D9D6CB'; ctx.fillRect(12,284.5,186,0.3);
+    ctx.textBaseline='alphabetic'; ctx.fillStyle = '#7A8077'; ctx.font = `400 2.9px Inter, Arial, sans-serif`;
+    ctx.textAlign='left'; ctx.fillText(catQuebrar(ctx, o.rodape||'', 140, 1)[0] || '', 12, 289);
+    ctx.textAlign='right'; ctx.fillText(`Página ${n+1} de ${paginas.length}`, 198, 289);
+    blobs.push(await new Promise(r=>cv.toBlob(r,'image/jpeg',0.86)));
+  }
+  return {blobs, W, H};
+}
+async function catMontarPdf(blobs, W, H){
+  const enc = new TextEncoder();
+  const partes = []; const offs = []; let pos = 0;
+  const add = d => { const u = typeof d==='string' ? enc.encode(d) : d; partes.push(u); pos += u.length; };
+  const obj = (num, corpo) => { offs[num] = pos; add(`${num} 0 obj\n`); add(corpo); add(`\nendobj\n`); };
+  const nPag = blobs.length;
+  add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  const kids = blobs.map((_,i)=>`${3+i*3} 0 R`).join(' ');
+  obj(2, `<< /Type /Pages /Kids [${kids}] /Count ${nPag} >>`);
+  const PW = 595.28, PH = 841.89;
+  for(let i=0;i<nPag;i++){
+    const pg = 3+i*3, ct = pg+1, im = pg+2;
+    const jpg = new Uint8Array(await blobs[i].arrayBuffer());
+    obj(pg, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`);
+    const conteudo = `q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;
+    obj(ct, `<< /Length ${conteudo.length} >>\nstream\n${conteudo}\nendstream`);
+    offs[im] = pos; add(`${im} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);
+    add(jpg); add('\nendstream\nendobj\n');
+  }
+  const total = 3 + nPag*3;
+  const xref = pos;
+  add(`xref\n0 ${total}\n0000000000 65535 f \n`);
+  for(let n=1;n<total;n++) add(String(offs[n]).padStart(10,'0')+' 00000 n \n');
+  add(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(partes, {type:'application/pdf'});
+}
+function catOpcoes(){
+  return {
+    titulo: (document.getElementById('cat-titulo').value||'').trim() || 'Catálogo de produtos',
+    cols: Number(document.getElementById('cat-layout').value) === 3 ? 3 : 2,
+    precos: document.getElementById('cat-precos').checked,
+    desc: document.getElementById('cat-desc').checked,
+    codigo: document.getElementById('cat-codigo').checked,
+    qtd: document.getElementById('cat-qtd').checked,
+    rodape: (document.getElementById('cat-rodape').value||'').trim()
+  };
+}
+async function catGerarArquivo(){
+  const lista = catOrdenar(catProdutosDisponiveis().filter(p=>catState.sel.has(p.id)));
+  if(!lista.length){ showToast('Selecione ao menos um produto para o catálogo.'); return null; }
+  const status = document.getElementById('cat-status');
+  status.textContent = `Gerando PDF com ${lista.length} produto${lista.length===1?'':'s'}...`;
+  try{
+    const {blobs, W, H} = await catGerarPaginas(lista, catOpcoes());
+    const pdf = await catMontarPdf(blobs, W, H);
+    const slug = (empresa.nome||'catalogo').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zA-Z0-9]+/g,'_').replace(/^_|_$/g,'');
+    const nome = `Catalogo_${slug||'produtos'}_${hojeLocalStr()}.pdf`;
+    status.textContent = `PDF pronto: ${blobs.length} página${blobs.length===1?'':'s'}, ${(pdf.size/1024/1024).toFixed(1).replace('.',',')} MB.`;
+    return new File([pdf], nome, {type:'application/pdf'});
+  }catch(e){
+    console.error(e); status.textContent = 'Não foi possível gerar o PDF.'; showToast('Erro ao gerar o catálogo em PDF.');
+    return null;
+  }
+}
+function catBaixar(file){
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a'); a.href = url; a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 30000);
+}
+async function catComBotao(btn, fn){
+  const txt = btn.textContent; btn.disabled = true; btn.textContent = 'Gerando...';
+  try{ await fn(); } finally { btn.disabled = false; btn.textContent = txt; }
+}
+document.getElementById('cat-baixar').addEventListener('click', e=>catComBotao(e.currentTarget, async ()=>{
+  const f = await catGerarArquivo(); if(f){ catBaixar(f); showToast('Catálogo baixado.'); }
+}));
+document.getElementById('cat-enviar').addEventListener('click', e=>catComBotao(e.currentTarget, async ()=>{
+  const cliSel = clientes.find(c=>String(c.id)===document.getElementById('cat-cliente').value);
+  const saudacao = cliSel ? `Olá, ${(cliSel.nome||'').split(' ')[0]}! ` : 'Olá! ';
+  const msg = `${saudacao}\u{1F60A} Segue o nosso catálogo de produtos${empresa.nome ? ' da '+empresa.nome : ''}. Qualquer dúvida, estou à disposição!`;
+  // decide ANTES de gerar (o navegador só libera abrir janelas logo após o clique)
+  let podeCompartilhar = false;
+  try{ podeCompartilhar = !!(navigator.canShare && navigator.canShare({files:[new File(['x'],'a.pdf',{type:'application/pdf'})]})); }catch(err){}
+  const tel = cliSel ? formatarTelefoneWhatsApp(cliSel.contato) : '';
+  const janela = (!podeCompartilhar) ? window.open('', '_blank') : null;
+  const f = await catGerarArquivo();
+  if(!f){ if(janela) janela.close(); return; }
+  if(podeCompartilhar){
+    try{ await navigator.share({files:[f], title: f.name, text: msg}); }
+    catch(err){ if(err && err.name !== 'AbortError'){ console.error(err); catBaixar(f); showToast('Não foi possível compartilhar. O PDF foi baixado.'); } }
+    return;
+  }
+  catBaixar(f);
+  const link = `https://wa.me/${tel}?text=${encodeURIComponent(msg)}`;
+  if(janela) janela.location.href = link; else window.open(link, '_blank');
+  showToast('PDF baixado. Anexe o arquivo na conversa do WhatsApp que abriu.');
+}));
 
 // ---------- Produtos ----------
 function renderProdutos(){
